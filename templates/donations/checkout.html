@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Complete payment - {{ NGO_NAME }}{% endblock %}
+
+{% block content %}
+<div class="card narrow">
+  <h1>Confirm your donation</h1>
+  <p><strong>{{ donation.donor_name }}</strong>, you are donating
+     <strong>Rs. {{ donation.amount }}</strong>
+     to <strong>{% if donation.campaign %}{{ donation.campaign.title }}{% else %}General fund{% endif %}</strong>.</p>
+  <button id="pay-btn" class="btn" type="button">Pay Rs. {{ donation.amount }}</button>
+  <p class="muted">The Razorpay payment window opens automatically. If it doesn't, click the button.</p>
+</div>
+
+<!-- Hidden forms: JavaScript fills them and submits them back to our server -->
+<form id="verify-form" method="post" action="{% url 'payment_verify' %}">
+  {% csrf_token %}
+  <input type="hidden" name="razorpay_order_id">
+  <input type="hidden" name="razorpay_payment_id">
+  <input type="hidden" name="razorpay_signature">
+</form>
+<form id="cancel-form" method="post" action="{% url 'payment_cancel' %}">
+  {% csrf_token %}
+  <input type="hidden" name="razorpay_order_id" value="{{ order.id }}">
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  var options = {
+    key: "{{ razorpay_key_id }}",
+    amount: "{{ order.amount }}",          // in paise
+    currency: "INR",
+    name: "{{ NGO_NAME|escapejs }}",
+    description: "Donation",
+    order_id: "{{ order.id }}",
+    prefill: {
+      name: "{{ donation.donor_name|escapejs }}",
+      email: "{{ donation.email|escapejs }}",
+      contact: "{{ donation.phone|escapejs }}"
+    },
+    theme: { color: "#0f766e" },
+    handler: function (response) {
+      // Payment succeeded in Razorpay: send the details to our server to verify.
+      var f = document.getElementById("verify-form");
+      f.razorpay_order_id.value = response.razorpay_order_id;
+      f.razorpay_payment_id.value = response.razorpay_payment_id;
+      f.razorpay_signature.value = response.razorpay_signature;
+      f.submit();
+    },
+    modal: {
+      ondismiss: function () {
+        document.getElementById("cancel-form").submit();
+      }
+    }
+  };
+  var rzp = new Razorpay(options);
+  rzp.on("payment.failed", function () {
+    // Razorpay lets the donor retry inside the popup; we only log here.
+    console.log("Payment attempt failed; donor may retry.");
+  });
+  document.getElementById("pay-btn").onclick = function () { rzp.open(); };
+  rzp.open();
+</script>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}My donations - {{ NGO_NAME }}{% endblock %}
+
+{% block content %}
+<div class="section-head fade-up">
+  <div>
+    <h2>Hello, {{ user.first_name|default:user.username }} &#128075;</h2>
+    <p class="muted" style="margin:0">Thank you for supporting {{ NGO_NAME }}. Here is your giving history.</p>
+  </div>
+  <a class="btn" href="{% url 'donate' %}">Donate again &rarr;</a>
+</div>
+
+<div class="stats fade-up delay-1">
+  <div class="stat">
+    <div class="icon">&#128176;</div>
+    <div><div class="label">You have given</div><div class="value">Rs. {{ summary.total|floatformat:0|intcomma }}</div></div>
+  </div>
+  <div class="stat">
+    <div class="icon">&#129534;</div>
+    <div><div class="label">Successful donations</div><div class="value">{{ summary.count }}</div></div>
+  </div>
+  <div class="stat">
+    <div class="icon">&#127919;</div>
+    <div><div class="label">Causes supported</div><div class="value">{{ summary.campaigns }}</div></div>
+  </div>
+</div>
+
+<div class="card fade-up delay-2">
+  <h3>Your donations</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Date</th><th>Campaign</th><th>Amount</th><th>Status</th><th>Receipt</th></tr>
+      {% for d in donations %}
+        <tr>
+          <td>{{ d.created_at|date:"d M Y" }}</td>
+          <td>{{ d.campaign.title|default:"General fund" }}</td>
+          <td>Rs. {{ d.amount|floatformat:0|intcomma }}</td>
+          <td><span class="badge badge-{{ d.status }}">{{ d.get_status_display }}</span></td>
+          <td>{% if d.receipt_number %}<a href="{% url 'receipt' d.public_id %}">{{ d.receipt_number }}</a>{% else %}-{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="muted">No donations yet. <a href="{% url 'donate' %}">Make your first one</a>.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

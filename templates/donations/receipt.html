@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ d.receipt_number }}{% endblock %}
+
+{% block content %}
+<div class="card receipt">
+  <div class="head">
+    <div>
+      <h2 style="margin:0">{{ NGO_NAME }}</h2>
+      <div class="muted">{{ NGO_ADDRESS }}<br>{{ NGO_EMAIL }}</div>
+    </div>
+    <div style="text-align:right">
+      <strong>DONATION RECEIPT</strong><br>
+      <span class="muted">{{ d.receipt_number }}</span>
+    </div>
+  </div>
+
+  <p>Received with thanks from <strong>{{ d.donor_name }}</strong> a sum of
+     <strong>Rs. {{ d.amount }}</strong>
+     towards <strong>{% if d.campaign %}{{ d.campaign.title }}{% else %}General fund{% endif %}</strong>.</p>
+
+  <table>
+    <tr><td>Receipt number</td><td>{{ d.receipt_number }}</td></tr>
+    <tr><td>Date</td><td>{{ d.paid_at|date:"d M Y, h:i A" }}</td></tr>
+    <tr><td>Donor email</td><td>{{ d.email }}</td></tr>
+    <tr><td>Phone</td><td>{{ d.phone }}</td></tr>
+    <tr><td>Payment mode</td><td>{% if d.razorpay_signature == "demo-mode" %}Online (Demo mode){% else %}Online (Razorpay){% endif %}</td></tr>
+    <tr><td>Transaction ID</td><td>{{ d.razorpay_payment_id }}</td></tr>
+    <tr><td>Amount</td><td><strong>Rs. {{ d.amount }}</strong></td></tr>
+  </table>
+
+  <p class="muted" style="margin-top:18px">This is a computer-generated receipt and does not need a signature.</p>
+
+  <div class="no-print" style="margin-top:16px">
+    <button class="btn" onclick="window.print()">Print / Save as PDF</button>
+    <a class="btn btn-outline" href="{% url 'home' %}">Back to home</a>
+  </div>
+</div>
+{% endblock %}

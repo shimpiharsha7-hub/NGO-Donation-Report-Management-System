@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Donate - {{ NGO_NAME }}{% endblock %}
+
+{% block content %}
+<div class="donate-layout fade-up">
+  <div class="card">
+    <h2>Make a donation</h2>
+    <p class="muted">Pick an amount or type your own. You'll pay securely through Razorpay.</p>
+
+    <form method="post" id="donate-form" novalidate>
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+
+      <p>
+        <label for="{{ form.campaign.id_for_label }}">{{ form.campaign.label }}</label>
+        {{ form.campaign }} {{ form.campaign.errors }}
+      </p>
+
+      <label>Choose amount (Rs.)</label>
+      <div class="amount-chips">
+        <button type="button" class="chip" data-amount="500">&#8377;500</button>
+        <button type="button" class="chip" data-amount="1000">&#8377;1,000</button>
+        <button type="button" class="chip" data-amount="2500">&#8377;2,500</button>
+        <button type="button" class="chip" data-amount="5000">&#8377;5,000</button>
+      </div>
+      <p>
+        {{ form.amount }} {{ form.amount.errors }}
+      </p>
+
+      <p>
+        <label for="{{ form.donor_name.id_for_label }}">{{ form.donor_name.label }}</label>
+        {{ form.donor_name }} {{ form.donor_name.errors }}
+      </p>
+      <p>
+        <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+        {{ form.email }} {{ form.email.errors }}
+      </p>
+      <p>
+        <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+        {{ form.phone }} {{ form.phone.errors }}
+      </p>
+      <p>
+        <label for="{{ form.message.id_for_label }}">{{ form.message.label }}</label>
+        {{ form.message }} {{ form.message.errors }}
+      </p>
+
+      <button class="btn btn-lg btn-block" type="submit" id="pay-submit">
+        Donate <span id="btn-amount"></span> &rarr;
+      </button>
+    </form>
+  </div>
+
+  <aside class="card side-panel">
+    <img src="{% static 'image/donation.jpg' %}" alt="Donation">
+    <h3>Why give with us?</h3>
+    <ul class="trust-list">
+      <li>&#128274; Secure payments by Razorpay</li>
+      <li>&#129534; Instant receipt for every donation</li>
+      <li>&#128202; Every rupee tracked per campaign</li>
+      <li>&#128241; UPI, cards and netbanking accepted</li>
+    </ul>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var amountInput = document.getElementById("{{ form.amount.id_for_label }}");
+  var chips = document.querySelectorAll(".chip");
+  var btnAmount = document.getElementById("btn-amount");
+  amountInput.placeholder = "Or enter your own amount";
+
+  function refresh() {
+    var v = parseFloat(amountInput.value);
+    btnAmount.textContent = v > 0 ? "Rs. " + v.toLocaleString("en-IN") : "";
+    chips.forEach(function (c) { c.classList.toggle("active", parseFloat(c.dataset.amount) === v); });
+  }
+  chips.forEach(function (chip) {
+    chip.addEventListener("click", function () { amountInput.value = chip.dataset.amount; refresh(); });
+  });
+  amountInput.addEventListener("input", refresh);
+  refresh();
+
+  // Show a loading state so the donor doesn't click twice
+  document.getElementById("donate-form").addEventListener("submit", function () {
+    var b = document.getElementById("pay-submit");
+    b.disabled = true;
+    b.textContent = "Opening secure payment...";
+  });
+</script>
+{% endblock %}

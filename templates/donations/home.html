@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load static humanize %}
+
+{% block content %}
+<section class="hero-split">
+  <div class="fade-up">
+    <span class="hero-tag">&#10024; 100% transparent giving</span>
+    <h1>Your donation <span>changes lives</span></h1>
+    <p>Support {{ NGO_NAME }}'s causes. Pay securely by UPI, card or netbanking. Every rupee is tracked and you get an instant receipt.</p>
+    <div class="hero-actions">
+      <a class="btn btn-lg" href="{% url 'donate' %}">Donate now &rarr;</a>
+      <a class="btn btn-outline btn-lg" href="#campaigns">View campaigns</a>
+    </div>
+  </div>
+  <div class="hero-image fade-up delay-1">
+    <img src="{% static 'image/donation.jpg' %}" alt="People raising hands to help">
+    <div class="hero-badge">
+      <span class="icon">&#128591;</span>
+      <div><strong>Rs. {{ stats.total|floatformat:0|intcomma }}</strong><span>raised so far</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="stats fade-up delay-2">
+  <div class="stat">
+    <div class="icon">&#128176;</div>
+    <div><div class="label">Total raised</div><div class="value" data-count="{{ stats.total|floatformat:0 }}" data-prefix="Rs. ">Rs. {{ stats.total|floatformat:0|intcomma }}</div></div>
+  </div>
+  <div class="stat">
+    <div class="icon">&#129309;</div>
+    <div><div class="label">Donors</div><div class="value" data-count="{{ stats.donors }}">{{ stats.donors }}</div></div>
+  </div>
+  <div class="stat">
+    <div class="icon">&#127919;</div>
+    <div><div class="label">Active campaigns</div><div class="value" data-count="{{ campaigns|length }}">{{ campaigns|length }}</div></div>
+  </div>
+</div>
+
+<div class="section-head" id="campaigns">
+  <div>
+    <h2>Active campaigns</h2>
+    <p class="muted" style="margin:0">Choose a cause close to your heart.</p>
+  </div>
+</div>
+
+<div class="grid">
+  {% for c in campaigns %}
+    <div class="card campaign-card">
+      <span class="tag">Campaign</span>
+      <h3>{{ c.title }}</h3>
+      <p class="muted">{{ c.description|truncatewords:25 }}</p>
+      {% if c.goal_amount %}
+        <div class="progress"><div data-width="{{ c.progress_percent }}"></div></div>
+        <div class="progress-meta">
+          <span><strong>Rs. {{ c.raised_amount|floatformat:0|intcomma }}</strong> raised</span>
+          <span class="muted">{{ c.progress_percent }}% of Rs. {{ c.goal_amount|floatformat:0|intcomma }}</span>
+        </div>
+      {% endif %}
+      <a class="btn btn-outline" href="{% url 'donate' %}?campaign={{ c.pk }}">Donate to this cause</a>
+    </div>
+  {% empty %}
+    <div class="card empty-state">
+      <div class="icon">&#128203;</div>
+      <h3>No campaigns yet</h3>
+      <p class="muted">Staff can add campaigns from the Admin panel.</p>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="steps">
+  <div class="card step"><div class="num">1</div><h3>Choose a cause</h3><p class="muted">Pick a campaign or give to the general fund.</p></div>
+  <div class="card step"><div class="num">2</div><h3>Pay securely</h3><p class="muted">UPI, cards or netbanking through Razorpay.</p></div>
+  <div class="card step"><div class="num">3</div><h3>Get your receipt</h3><p class="muted">An instant receipt you can print or save as PDF.</p></div>
+</div>
+{% endblock %}

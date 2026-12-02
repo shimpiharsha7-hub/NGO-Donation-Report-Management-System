@@ -1,0 +1,68 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ NGO_NAME }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=6">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <a class="brand" href="{% url 'home' %}"><span class="logo">&#10084;</span>{{ NGO_NAME }}</a>
+      <div class="nav-links">
+        <a href="{% url 'home' %}">Home</a>
+        {% if user.is_authenticated %}
+          {% if user.is_staff %}
+            <a href="{% url 'dashboard' %}">Dashboard</a>
+            <a href="{% url 'admin:index' %}">Admin</a>
+          {% else %}
+            <a href="{% url 'my_donations' %}">My donations</a>
+          {% endif %}
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link" type="submit">Logout</button></form>
+        {% else %}
+          <a href="{% url 'login' %}">Log in</a>
+          <a href="{% url 'signup' %}">Sign up</a>
+        {% endif %}
+        <a class="nav-cta" href="{% url 'donate' %}">Donate</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}error{% else %}success{% endif %}">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <div class="container">
+      <strong>{{ NGO_NAME }}</strong> &middot; {{ NGO_ADDRESS }} &middot; {{ NGO_EMAIL }}
+    </div>
+  </footer>
+
+  <script>
+    // Animate progress bars from 0 to their value when the page loads
+    window.addEventListener("load", function () {
+      document.querySelectorAll(".progress > div[data-width]").forEach(function (bar) {
+        bar.style.width = bar.dataset.width + "%";
+      });
+      // Count-up animation for numbers with data-count
+      document.querySelectorAll("[data-count]").forEach(function (el) {
+        var target = parseFloat(el.dataset.count) || 0, start = null, prefix = el.dataset.prefix || "";
+        function step(ts) {
+          if (!start) start = ts;
+          var p = Math.min((ts - start) / 1200, 1);
+          el.textContent = prefix + Math.floor(target * p).toLocaleString("en-IN");
+          if (p < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      });
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

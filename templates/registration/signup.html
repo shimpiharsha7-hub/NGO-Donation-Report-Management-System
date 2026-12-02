@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Sign up - {{ NGO_NAME }}{% endblock %}
+
+{% block content %}
+<div class="card auth-card fade-up">
+  <div class="auth-icon">&#128588;</div>
+  <h2>Create your donor account</h2>
+  <p class="muted">Track every donation you make and download your receipts anytime.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <p>
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+        {% if field.name == "password1" %}<span class="muted hint">At least 8 characters, not only numbers.</span>{% endif %}
+      </p>
+    {% endfor %}
+    <button class="btn btn-lg btn-block" type="submit">Create account</button>
+  </form>
+  <p class="auth-switch">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+</div>
+{% endblock %}

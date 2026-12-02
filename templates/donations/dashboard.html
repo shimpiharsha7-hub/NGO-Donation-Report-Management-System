@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Dashboard - {{ NGO_NAME }}{% endblock %}
+
+{% block content %}
+<h1>Donation reports</h1>
+
+<form method="get" class="card filters no-print">
+  {{ form.as_p }}
+  <p>
+    <button class="btn" type="submit">Apply</button>
+    <a class="btn btn-outline" href="{% url 'dashboard' %}">Reset</a>
+  </p>
+</form>
+
+<div class="stats">
+  <div class="stat"><div class="label">Total collected</div><div class="value">Rs. {{ summary.total|floatformat:0|intcomma }}</div></div>
+  <div class="stat"><div class="label">Successful donations</div><div class="value">{{ summary.count }}</div></div>
+  <div class="stat"><div class="label">Unique donors</div><div class="value">{{ summary.donors }}</div></div>
+  <div class="stat"><div class="label">Average donation</div><div class="value">Rs. {{ summary.average|floatformat:0|intcomma }}</div></div>
+  <div class="stat"><div class="label">Failed / pending</div><div class="value">{{ summary.failed }} / {{ summary.pending }}</div></div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h3>Campaign-wise report</h3>
+    <table>
+      <tr><th>Campaign</th><th>Donations</th><th>Amount (Rs.)</th></tr>
+      {% for row in by_campaign %}
+        <tr><td>{{ row.campaign__title|default:"General fund" }}</td><td>{{ row.count }}</td><td>{{ row.total|floatformat:2|intcomma }}</td></tr>
+      {% empty %}
+        <tr><td colspan="3" class="muted">No paid donations yet.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h3>Monthly report</h3>
+    <table>
+      <tr><th>Month</th><th>Donations</th><th>Amount (Rs.)</th></tr>
+      {% for row in by_month %}
+        <tr><td>{{ row.month|date:"M Y" }}</td><td>{{ row.count }}</td><td>{{ row.total|floatformat:2|intcomma }}</td></tr>
+      {% empty %}
+        <tr><td colspan="3" class="muted">No paid donations yet.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <h3 style="margin:0">Donations (latest 100)</h3>
+    <div class="no-print">
+      <a class="btn btn-outline" href="{% url 'export_csv' %}?{{ query_string }}">Export CSV</a>
+      <button class="btn btn-outline" onclick="window.print()">Print report</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Date</th><th>Receipt</th><th>Donor</th><th>Campaign</th><th>Amount</th><th>Status</th></tr>
+      {% for d in donations %}
+        <tr>
+          <td>{{ d.created_at|date:"d M Y H:i" }}</td>
+          <td>{% if d.receipt_number %}<a href="{% url 'receipt' d.public_id %}">{{ d.receipt_number }}</a>{% else %}-{% endif %}</td>
+          <td>{{ d.donor_name }}<br><span class="muted">{{ d.email }}</span></td>
+          <td>{{ d.campaign.title|default:"General fund" }}</td>
+          <td>Rs. {{ d.amount }}</td>
+          <td><span class="badge badge-{{ d.status }}">{{ d.get_status_display }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="muted">No donations match these filters.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

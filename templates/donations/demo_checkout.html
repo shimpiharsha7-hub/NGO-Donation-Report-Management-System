@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Secure payment - {{ NGO_NAME }}{% endblock %}
+
+{% block content %}
+<div class="card narrow fade-up">
+  <div class="demo-banner">Demo payment mode &middot; no real money is charged</div>
+
+  <div class="pay-summary">
+    <div>
+      <div class="muted">Paying to</div>
+      <strong>{{ NGO_NAME }}</strong>
+      <div class="muted">{% if donation.campaign %}{{ donation.campaign.title }}{% else %}General fund{% endif %}</div>
+    </div>
+    <div class="pay-amount">Rs. {{ donation.amount }}</div>
+  </div>
+
+  <label>Choose payment method</label>
+  <div class="pay-methods">
+    <label class="pay-method"><input type="radio" name="method" value="upi" checked> &#128241; UPI</label>
+    <label class="pay-method"><input type="radio" name="method" value="card"> &#128179; Card</label>
+    <label class="pay-method"><input type="radio" name="method" value="netbanking"> &#127974; Netbanking</label>
+  </div>
+
+  <div id="method-upi" class="method-box">
+    <label for="upi-id">UPI ID</label>
+    <input id="upi-id" type="text" value="success@demo">
+  </div>
+  <div id="method-card" class="method-box" hidden>
+    <label>Card number</label>
+    <input type="text" value="4111 1111 1111 1111">
+  </div>
+  <div id="method-netbanking" class="method-box" hidden>
+    <label>Bank</label>
+    <select><option>State Bank of India</option><option>HDFC Bank</option><option>ICICI Bank</option></select>
+  </div>
+
+  <form id="pay-form" method="post" action="{% url 'payment_demo' %}">
+    {% csrf_token %}
+    <input type="hidden" name="razorpay_order_id" value="{{ donation.razorpay_order_id }}">
+    <button id="pay-btn" class="btn btn-lg btn-block" type="submit">Pay Rs. {{ donation.amount }}</button>
+  </form>
+
+  <form method="post" action="{% url 'payment_cancel' %}" style="margin-top:10px">
+    {% csrf_token %}
+    <input type="hidden" name="razorpay_order_id" value="{{ donation.razorpay_order_id }}">
+    <button class="btn btn-outline btn-block" type="submit">Cancel payment</button>
+  </form>
+
+  <p class="muted" style="text-align:center;margin-top:14px">&#128274; Add Razorpay test keys in .env to use the real Razorpay checkout.</p>
+</div>
+
+<style>
+  .demo-banner { background:#fef3c7; color:#92400e; font-weight:600; font-size:.85rem; text-align:center; padding:8px; border-radius:8px; margin-bottom:18px; }
+  .pay-summary { display:flex; justify-content:space-between; align-items:center; background:#f0fdfa; border-radius:12px; padding:16px 18px; margin-bottom:20px; }
+  .pay-amount { font-size:1.6rem; font-weight:700; color:var(--primary-dark); }
+  .pay-methods { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px; }
+  .pay-method { display:flex; align-items:center; gap:6px; border:2px solid var(--border); border-radius:10px; padding:10px; cursor:pointer; font-weight:500; margin:0; }
+  .pay-method input { width:auto; }
+  .pay-method:has(input:checked) { border-color:var(--primary); background:#f0fdfa; }
+  .method-box { margin-bottom:18px; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Show the input box for the chosen payment method
+  document.querySelectorAll("input[name=method]").forEach(function (radio) {
+    radio.addEventListener("change", function () {
+      ["upi", "card", "netbanking"].forEach(function (m) {
+        document.getElementById("method-" + m).hidden = (m !== radio.value);
+      });
+    });
+  });
+  // Show a short "processing" state like a real gateway
+  document.getElementById("pay-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var btn = document.getElementById("pay-btn"), form = this;
+    btn.disabled = true;
+    btn.textContent = "Processing payment...";
+    setTimeout(function () { form.submit(); }, 1500);
+  });
+</script>
+{% endblock %}

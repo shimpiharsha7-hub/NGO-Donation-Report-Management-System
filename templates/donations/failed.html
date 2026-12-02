@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card narrow" style="text-align:center">
+  <h1>Payment not completed</h1>
+  <p class="muted">Your payment was cancelled or could not be verified. No receipt was generated.</p>
+  <p class="muted">If money was deducted, please write to {{ NGO_EMAIL }} with your payment reference.</p>
+  <a class="btn" href="{% url 'donate' %}">Try again</a>
+</div>
+{% endblock %}
