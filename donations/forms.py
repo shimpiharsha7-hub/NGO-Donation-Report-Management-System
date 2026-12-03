@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 
-from .models import Campaign, Donation
+from .models import Campaign, ContactMessage, Donation
 
 
 class SignUpForm(UserCreationForm):
@@ -36,9 +36,13 @@ class DonationForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["campaign"].queryset = Campaign.objects.filter(is_active=True)
+        # Only campaigns that are active AND have not reached their goal can receive donations.
+        self.fields["campaign"].queryset = Campaign.objects.open_for_donations()
         self.fields["campaign"].empty_label = "General fund"
         self.fields["campaign"].required = False
+        self.fields["campaign"].error_messages["invalid_choice"] = (
+            "This campaign has reached its goal or is closed. Please choose another cause."
+        )
 
     def clean_amount(self):
         amount = self.cleaned_data["amount"]
@@ -54,6 +58,14 @@ class DonationForm(forms.ModelForm):
         if not digits.isdigit() or len(digits) != 10:
             raise forms.ValidationError("Enter a valid 10-digit mobile number.")
         return phone
+
+
+class ContactForm(forms.ModelForm):
+    class Meta:
+        model = ContactMessage
+        fields = ["name", "email", "phone", "subject", "message"]
+        labels = {"name": "Your name", "phone": "Phone (optional)"}
+        widgets = {"message": forms.Textarea(attrs={"rows": 5})}
 
 
 class ReportFilterForm(forms.Form):

@@ -1,48 +1,84 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% block title %}My donations - {{ NGO_NAME }}{% endblock %}
+{% block title %}My dashboard - {{ NGO_NAME }}{% endblock %}
 
 {% block content %}
-<div class="section-head fade-up">
-  <div>
-    <h2>Hello, {{ user.first_name|default:user.username }} &#128075;</h2>
-    <p class="muted" style="margin:0">Thank you for supporting {{ NGO_NAME }}. Here is your giving history.</p>
+<div class="donor-head fade-up">
+  <div class="donor-profile">
+    <div class="avatar a1">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
+    <div>
+      <h2>Hello, {{ user.first_name|default:user.username }} &#128075;</h2>
+      <p class="muted">@{{ user.username }} &middot; {{ user.email }} &middot; Member since {{ user.date_joined|date:"M Y" }}</p>
+    </div>
   </div>
   <a class="btn" href="{% url 'donate' %}">Donate again &rarr;</a>
 </div>
 
 <div class="stats fade-up delay-1">
-  <div class="stat">
-    <div class="icon">&#128176;</div>
-    <div><div class="label">You have given</div><div class="value">Rs. {{ summary.total|floatformat:0|intcomma }}</div></div>
+  <div class="stat"><div class="icon">&#128176;</div><div><div class="label">You have given</div><div class="value">Rs. {{ summary.total|floatformat:0|intcomma }}</div></div></div>
+  <div class="stat"><div class="icon">&#129534;</div><div><div class="label">Successful donations</div><div class="value">{{ summary.count }}</div></div></div>
+  <div class="stat"><div class="icon">&#127919;</div><div><div class="label">Causes supported</div><div class="value">{{ summary.campaigns }}</div></div></div>
+  <div class="stat"><div class="icon">&#128197;</div><div><div class="label">Last donation</div><div class="value value-sm">{% if summary.last %}{{ summary.last.paid_at|date:"d M Y" }}{% else %}-{% endif %}</div></div></div>
+</div>
+
+<!-- Download section -->
+<div class="card download-card fade-up delay-2">
+  <div>
+    <h3>&#128229; Downloads</h3>
+    <p class="muted">Download your complete donation history, or a receipt for any single donation from the table below.</p>
   </div>
-  <div class="stat">
-    <div class="icon">&#129534;</div>
-    <div><div class="label">Successful donations</div><div class="value">{{ summary.count }}</div></div>
-  </div>
-  <div class="stat">
-    <div class="icon">&#127919;</div>
-    <div><div class="label">Causes supported</div><div class="value">{{ summary.campaigns }}</div></div>
+  <div class="download-actions">
+    <a class="btn" href="{% url 'my_donations_pdf' %}">&#128196; Statement (PDF)</a>
+    <a class="btn btn-outline" href="{% url 'my_donations_csv' %}">&#128202; History (CSV / Excel)</a>
   </div>
 </div>
 
-<div class="card fade-up delay-2">
+<div class="card">
   <h3>Your donations</h3>
   <div class="table-wrap">
     <table>
-      <tr><th>Date</th><th>Campaign</th><th>Amount</th><th>Status</th><th>Receipt</th></tr>
+      <tr><th>Date</th><th>Receipt</th><th>Campaign</th><th>Amount</th><th>Status</th><th>Payment ID</th><th>Actions</th></tr>
       {% for d in donations %}
         <tr>
-          <td>{{ d.created_at|date:"d M Y" }}</td>
+          <td>{{ d.created_at|date:"d M Y, h:i A" }}</td>
+          <td>{{ d.receipt_number|default:"-" }}</td>
           <td>{{ d.campaign.title|default:"General fund" }}</td>
           <td>Rs. {{ d.amount|floatformat:0|intcomma }}</td>
           <td><span class="badge badge-{{ d.status }}">{{ d.get_status_display }}</span></td>
-          <td>{% if d.receipt_number %}<a href="{% url 'receipt' d.public_id %}">{{ d.receipt_number }}</a>{% else %}-{% endif %}</td>
+          <td class="muted">{{ d.razorpay_payment_id|default:"-" }}</td>
+          <td>
+            {% if d.status == "paid" %}
+              <a href="{% url 'receipt' d.public_id %}">View</a> &middot;
+              <a href="{% url 'receipt_download' d.public_id %}">PDF</a>
+            {% else %}-{% endif %}
+          </td>
         </tr>
       {% empty %}
-        <tr><td colspan="5" class="muted">No donations yet. <a href="{% url 'donate' %}">Make your first one</a>.</td></tr>
+        <tr><td colspan="7" class="muted">No donations yet. <a href="{% url 'donate' %}">Make your first one</a>.</td></tr>
       {% endfor %}
     </table>
   </div>
 </div>
+
+{% if supported %}
+<div class="section-head"><div><h2>Causes you supported</h2><p class="muted" style="margin:0">Live progress of every campaign you gave to.</p></div></div>
+<div class="grid">
+  {% for c in supported %}
+    <div class="card campaign-card{% if c.is_completed %} completed{% endif %}">
+      {% if c.is_completed %}<span class="badge-goal">&#10004; Goal reached</span>{% else %}<span class="tag">In progress</span>{% endif %}
+      <h3>{{ c.title }}</h3>
+      {% if c.goal_amount %}
+        <div class="progress"><div data-width="{{ c.progress_percent }}"></div></div>
+        <div class="progress-meta">
+          <span><strong>Rs. {{ c.raised_amount|floatformat:0|intcomma }}</strong> raised</span>
+          <span class="muted">{{ c.progress_percent }}% of Rs. {{ c.goal_amount|floatformat:0|intcomma }}</span>
+        </div>
+      {% endif %}
+      {% if c.is_completed %}
+        <p class="muted">{{ c.impact_update|default:"Fully funded. Funds are being used for this cause; an impact update will follow." }}</p>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
 {% endblock %}

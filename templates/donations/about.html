@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}About us - {{ NGO_NAME }}{% endblock %}
+
+{% block content %}
+<!-- 1. About the foundation -->
+<section class="page-hero fade-up">
+  <span class="hero-tag">&#10084; About us</span>
+  <h1>Helping families since {{ content.FOUNDED_YEAR }}</h1>
+  <p>{{ NGO_NAME }} &middot; {{ NGO_ADDRESS }}</p>
+</section>
+
+<section class="about-split fade-up delay-1">
+  <div>
+    <h2>Who we are</h2>
+    {% for para in content.ABOUT %}<p class="lead-text">{{ para }}</p>{% endfor %}
+  </div>
+  <div class="about-stats">
+    <div class="stat"><div class="icon">&#128176;</div><div><div class="label">Raised online</div><div class="value">Rs. {{ stats.total|floatformat:0|intcomma }}</div></div></div>
+    <div class="stat"><div class="icon">&#129309;</div><div><div class="label">Donors</div><div class="value">{{ stats.donors }}</div></div></div>
+    <div class="stat"><div class="icon">&#127919;</div><div><div class="label">Campaigns</div><div class="value">{{ campaigns|length }}</div></div></div>
+  </div>
+</section>
+
+<!-- 2. Vision and mission -->
+<section class="vm-grid fade-up">
+  <div class="card vm-card">
+    <div class="vm-icon">&#128065;</div>
+    <h3>Our vision</h3>
+    <p>{{ content.VISION }}</p>
+  </div>
+  <div class="card vm-card">
+    <div class="vm-icon">&#127919;</div>
+    <h3>Our mission</h3>
+    <ul class="check-list">
+      {% for m in content.MISSION %}<li>{{ m }}</li>{% endfor %}
+    </ul>
+  </div>
+</section>
+
+<div class="values-grid">
+  {% for icon, name, text in content.VALUES %}
+    <div class="card value-card"><div class="value-icon">{{ icon|safe }}</div><h3>{{ name }}</h3><p class="muted">{{ text }}</p></div>
+  {% endfor %}
+</div>
+
+<!-- 3. Campaign details -->
+<section id="campaigns">
+  <div class="section-head"><div><h2>Our campaigns</h2><p class="muted" style="margin:0">Where your donations go, and how much each cause has raised.</p></div></div>
+  {% for c in campaigns %}
+    <div class="card campaign-detail">
+      <div class="campaign-detail-head">
+        <div>
+          <span class="tag">Campaign {{ forloop.counter }}</span>
+          <h3>{{ c.title }}</h3>
+        </div>
+        {% if c.is_completed %}
+          <span class="badge-goal">&#10004; Goal reached</span>
+        {% else %}
+          <span class="badge-open">Accepting donations</span>
+        {% endif %}
+      </div>
+      <p>{{ c.description|default:"Details coming soon." }}</p>
+      <div class="detail-numbers">
+        <div><span class="muted">Goal</span><strong>Rs. {{ c.goal_amount|floatformat:0|intcomma }}</strong></div>
+        <div><span class="muted">Raised</span><strong>Rs. {{ c.raised_amount|floatformat:0|intcomma }}</strong></div>
+        <div><span class="muted">Still needed</span><strong>Rs. {{ c.remaining_amount|floatformat:0|intcomma }}</strong></div>
+        <div><span class="muted">Progress</span><strong>{{ c.progress_percent }}%</strong></div>
+      </div>
+      <div class="progress"><div data-width="{{ c.progress_percent }}"></div></div>
+      {% if c.is_completed %}
+        <div class="impact-box">
+          <strong>&#127881; Impact update</strong>
+          <p>{{ c.impact_update|default:"This campaign is fully funded. Our team is putting the funds to work and will post an update on how they were used soon." }}</p>
+        </div>
+      {% else %}
+        <a class="btn" href="{% url 'donate' %}?campaign={{ c.pk }}">Donate to {{ c.title }} &rarr;</a>
+      {% endif %}
+    </div>
+  {% empty %}
+    <div class="card empty-state"><div class="icon">&#128203;</div><p class="muted">No campaigns yet.</p></div>
+  {% endfor %}
+
+  <div class="card policy-card">
+    <h3>&#127942; What happens when a campaign reaches its goal?</h3>
+    <ol>
+      {% for point in content.COMPLETION_POLICY %}<li>{{ point|safe }}</li>{% endfor %}
+    </ol>
+  </div>
+</section>
+
+<!-- 4. Photo gallery -->
+<section>
+  <div class="section-head"><div><h2>Photo gallery</h2><p class="muted" style="margin:0">Moments from our work on the ground.</p></div></div>
+  <div class="gallery">
+    {% for g in gallery %}
+      <figure class="gallery-item">
+        {% if g.path %}
+          <img src="{% static g.path %}" alt="{{ g.caption }}" loading="lazy">
+        {% else %}
+          <div class="gallery-placeholder g{{ forloop.counter }}"><span>{{ g.icon|safe }}</span></div>
+        {% endif %}
+        <figcaption>{{ g.caption }}</figcaption>
+      </figure>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 5. Team and management -->
+<section>
+  <div class="section-head"><div><h2>Team &amp; management</h2><p class="muted" style="margin:0">The people who run our campaigns.</p></div></div>
+  <div class="team-grid">
+    {% for m in team %}
+      <div class="card team-card">
+        <div class="avatar a{{ forloop.counter }}">{{ m.initials }}</div>
+        <h3>{{ m.name }}</h3>
+        <div class="team-role">{{ m.role }}</div>
+        <p class="muted">{{ m.bio }}</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="cta-band">
+  <div>
+    <h2>Want to help or have a question?</h2>
+    <p>Donate to a cause, or get in touch with our team.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-light btn-lg" href="{% url 'donate' %}">Donate now</a>
+    <a class="btn btn-ghost btn-lg" href="{% url 'contact' %}">Contact us</a>
+  </div>
+</section>
+{% endblock %}

@@ -6,6 +6,13 @@ from django.db.models import Sum
 from django.utils import timezone
 
 
+class CampaignQuerySet(models.QuerySet):
+    def open_for_donations(self):
+        """Active campaigns that have NOT yet reached their goal (goal 0 = no limit)."""
+        open_ids = [c.pk for c in self.filter(is_active=True) if not c.is_completed]
+        return self.filter(pk__in=open_ids)
+
+
 class Campaign(models.Model):
     """A cause the NGO is raising money for, e.g. 'Flood Relief 2026'."""
 
@@ -13,13 +20,30 @@ class Campaign(models.Model):
     description = models.TextField(blank=True)
     goal_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     is_active = models.BooleanField(default=True)
+    # Written by staff once a campaign is fully funded: how the money was used.
+    impact_update = models.TextField(
+        blank=True, help_text="Shown to donors after the goal is reached: how the funds were used."
+    )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = CampaignQuerySet.as_manager()
 
     class Meta:
         ordering = ["-created_at"]
 
     def __str__(self):
         return self.title
+
+    @property
+    def is_completed(self):
+        """True once paid donations have reached the goal amount."""
+        return bool(self.goal_amount) and self.raised_amount >= self.goal_amount
+
+    @property
+    def remaining_amount(self):
+        if not self.goal_amount:
+            return 0
+        return max(self.goal_amount - self.raised_amount, 0)
 
     @property
     def raised_amount(self):
@@ -80,3 +104,21 @@ class Donation(models.Model):
         self.paid_at = timezone.now()
         self.receipt_number = f"NGO-{self.paid_at.year}-{self.pk:05d}"
         self.save()
+
+
+class ContactMessage(models.Model):
+    """A message sent through the Contact page. Staff read and resolve it in the admin."""
+
+    name = models.CharField(max_length=100)
+    email = models.EmailField()
+    phone = models.CharField(max_length=15, blank=True)
+    subject = models.CharField(max_length=150)
+    message = models.TextField()
+    is_resolved = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.name}: {self.subject}"

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Contact us - {{ NGO_NAME }}{% endblock %}
+
+{% block content %}
+<section class="page-hero fade-up">
+  <span class="hero-tag">&#128172; Contact us</span>
+  <h1>We'd love to hear from you</h1>
+  <p>Questions about a donation, volunteering or a partnership? Send us a message.</p>
+</section>
+
+<div class="contact-layout fade-up delay-1">
+  <div class="card">
+    <h2>Send a message</h2>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-row">
+        <p><label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>{{ form.name }}{{ form.name.errors }}</p>
+        <p><label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>{{ form.email }}{{ form.email.errors }}</p>
+      </div>
+      <div class="form-row">
+        <p><label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>{{ form.phone }}{{ form.phone.errors }}</p>
+        <p><label for="{{ form.subject.id_for_label }}">{{ form.subject.label }}</label>{{ form.subject }}{{ form.subject.errors }}</p>
+      </div>
+      <p><label for="{{ form.message.id_for_label }}">{{ form.message.label }}</label>{{ form.message }}{{ form.message.errors }}</p>
+      <button class="btn btn-lg" type="submit">Send message &rarr;</button>
+    </form>
+  </div>
+
+  <aside>
+    <div class="card contact-info">
+      <h3>Get in touch</h3>
+      <div class="info-row"><span class="info-icon">&#128205;</span><div><strong>Address</strong><p>{{ contact.address }}</p></div></div>
+      <div class="info-row"><span class="info-icon">&#128222;</span><div><strong>Phone</strong><p>{{ contact.phone }}</p></div></div>
+      <div class="info-row"><span class="info-icon">&#9993;</span><div><strong>Email</strong><p><a href="mailto:{{ contact.email }}">{{ contact.email }}</a></p></div></div>
+      <div class="info-row"><span class="info-icon">&#128339;</span><div><strong>Office hours</strong><p>{{ contact.hours }}</p></div></div>
+    </div>
+    <div class="card map-card">
+      <iframe title="Map" src="https://maps.google.com/maps?q={{ contact.map_query|urlencode }}&z=14&output=embed" loading="lazy"></iframe>
+    </div>
+  </aside>
+</div>
+{% endblock %}

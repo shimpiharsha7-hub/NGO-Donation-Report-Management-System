@@ -6,3 +6,4 @@ dj-database-url>=2.1
 psycopg2-binary>=2.9
 python-dotenv>=1.0
 setuptools<80   # razorpay SDK still uses pkg_resources
+reportlab>=4.0

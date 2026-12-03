@@ -112,3 +112,53 @@ class DonorAccountTests(TestCase):
     def test_my_donations_requires_login(self):
         response = self.client.get(reverse("my_donations"))
         self.assertEqual(response.status_code, 302)
+
+
+class AboutContactAndDownloadTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("meera", password="StrongPass#2026",
+                                             first_name="Meera Joshi", email="meera@example.com")
+        self.campaign = Campaign.objects.create(title="Winter Blanket Drive", goal_amount=500)
+
+    def _paid(self, amount, user=None):
+        d = Donation.objects.create(user=user, campaign=self.campaign, donor_name="Meera Joshi",
+                                    email="meera@example.com", phone="9876543210", amount=amount)
+        d.mark_paid("pay_test_1", "demo-mode")
+        return d
+
+    def test_about_and_contact_pages_load(self):
+        self.assertContains(self.client.get(reverse("about")), "Winter Blanket Drive")
+        self.assertContains(self.client.get(reverse("contact")), "Send a message")
+
+    def test_contact_message_is_saved(self):
+        from .models import ContactMessage
+        response = self.client.post(reverse("contact"), {
+            "name": "Ravi", "email": "ravi@example.com", "phone": "",
+            "subject": "Volunteering", "message": "I want to volunteer.",
+        })
+        self.assertRedirects(response, reverse("contact"))
+        self.assertEqual(ContactMessage.objects.get().subject, "Volunteering")
+
+    def test_completed_campaign_stops_accepting_donations(self):
+        self._paid(500)
+        self.assertTrue(self.campaign.is_completed)
+        response = self.client.post(reverse("donate"), {
+            "campaign": self.campaign.pk, "donor_name": "Ravi", "email": "ravi@example.com",
+            "phone": "9876543210", "amount": "100", "message": "",
+        })
+        self.assertContains(response, "reached its goal")
+        self.assertEqual(Donation.objects.count(), 1)
+        self.assertContains(self.client.get(reverse("home")), "Goal reached")
+
+    def test_receipt_and_statement_downloads(self):
+        d = self._paid(250, user=self.user)
+        response = self.client.get(reverse("receipt_download", args=[d.public_id]))
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertTrue(response.content.startswith(b"%PDF"))
+
+        self.client.login(username="meera", password="StrongPass#2026")
+        self.assertContains(self.client.get(reverse("my_donations")), "Statement (PDF)")
+        pdf_resp = self.client.get(reverse("my_donations_pdf"))
+        self.assertTrue(pdf_resp.content.startswith(b"%PDF"))
+        csv_resp = self.client.get(reverse("my_donations_csv"))
+        self.assertIn(b"Winter Blanket Drive", csv_resp.content)

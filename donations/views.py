@@ -6,27 +6,79 @@ from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.contrib.staticfiles import finders
 from django.db.models import Count, Sum
 from django.db.models.functions import TruncMonth
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from . import payments
-from .forms import DonationForm, ReportFilterForm, SignUpForm
+from . import payments, pdf, site_content
+from .forms import ContactForm, DonationForm, ReportFilterForm, SignUpForm
 from .models import Campaign, Donation
 
 
 # ---------------------------------------------------------------- public pages
 
-def home(request):
-    campaigns = Campaign.objects.filter(is_active=True)
+def _site_stats():
     paid = Donation.objects.filter(status=Donation.Status.PAID)
-    stats = {
+    return {
         "total": paid.aggregate(t=Sum("amount"))["t"] or 0,
         "donors": paid.values("email").distinct().count(),
+        "donations": paid.count(),
     }
-    return render(request, "donations/home.html", {"campaigns": campaigns, "stats": stats})
+
+
+def _split_campaigns():
+    """Active campaigns split into (still raising, goal reached)."""
+    campaigns = list(Campaign.objects.filter(is_active=True))
+    open_ = [c for c in campaigns if not c.is_completed]
+    done = [c for c in campaigns if c.is_completed]
+    return open_, done
+
+
+def home(request):
+    open_campaigns, completed = _split_campaigns()
+    return render(request, "donations/home.html", {
+        "campaigns": open_campaigns,
+        "completed_campaigns": completed,
+        "stats": _site_stats(),
+    })
+
+
+def about(request):
+    open_campaigns, completed = _split_campaigns()
+    gallery = [
+        {"path": path if finders.find(path) else None, "icon": icon, "caption": caption}
+        for path, icon, caption in site_content.GALLERY
+    ]
+    team = [
+        {"name": n, "role": r, "bio": b, "initials": "".join(w[0] for w in n.split()[:2])}
+        for n, r, b in site_content.TEAM
+    ]
+    return render(request, "donations/about.html", {
+        "content": site_content,
+        "campaigns": open_campaigns + completed,
+        "gallery": gallery,
+        "team": team,
+        "stats": _site_stats(),
+    })
+
+
+def contact(request):
+    if request.method == "POST":
+        form = ContactForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Thank you! Your message has been sent. We will reply within 2 working days.")
+            return redirect("contact")
+    else:
+        initial = {}
+        if request.user.is_authenticated:
+            initial = {"name": request.user.get_full_name() or request.user.username,
+                       "email": request.user.email}
+        form = ContactForm(initial=initial)
+    return render(request, "donations/contact.html", {"form": form, "contact": site_content.CONTACT})
 
 
 def donate(request):
@@ -132,6 +184,14 @@ def receipt(request, public_id):
     return render(request, "donations/receipt.html", {"d": donation})
 
 
+def receipt_download(request, public_id):
+    """Downloads the receipt as a PDF file."""
+    donation = get_object_or_404(Donation, public_id=public_id, status=Donation.Status.PAID)
+    response = HttpResponse(pdf.receipt_pdf(donation), content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="receipt_{donation.receipt_number}.pdf"'
+    return response
+
+
 # ------------------------------------------------------------ donor accounts
 
 def signup(request):
@@ -158,14 +218,47 @@ def after_login(request):
 
 @login_required
 def my_donations(request):
+    """Donor dashboard: profile, totals, every donation and download options."""
     donations = request.user.donations.select_related("campaign")
     paid = donations.filter(status=Donation.Status.PAID)
     summary = {
         "total": paid.aggregate(t=Sum("amount"))["t"] or 0,
         "count": paid.count(),
         "campaigns": paid.values("campaign").distinct().count(),
+        "failed": donations.filter(status=Donation.Status.FAILED).count(),
+        "last": paid.first(),
     }
-    return render(request, "donations/my_donations.html", {"donations": donations, "summary": summary})
+    # Campaigns this donor supported, with their current progress / impact update.
+    supported = Campaign.objects.filter(
+        donations__user=request.user, donations__status=Donation.Status.PAID
+    ).distinct()
+    return render(request, "donations/my_donations.html", {
+        "donations": donations, "summary": summary, "supported": supported,
+    })
+
+
+@login_required
+def my_donations_csv(request):
+    donations = request.user.donations.select_related("campaign")
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="my_donations.csv"'
+    writer = csv.writer(response)
+    writer.writerow(["Receipt No", "Date", "Campaign", "Amount (Rs.)", "Status", "Payment ID", "Message"])
+    for d in donations:
+        writer.writerow([
+            d.receipt_number, d.created_at.strftime("%d-%m-%Y %H:%M"),
+            d.campaign.title if d.campaign else "General fund",
+            d.amount, d.get_status_display(), d.razorpay_payment_id, d.message,
+        ])
+    return response
+
+
+@login_required
+def my_donations_pdf(request):
+    donations = list(request.user.donations.select_related("campaign"))
+    response = HttpResponse(pdf.statement_pdf(request.user, donations), content_type="application/pdf")
+    response["Content-Disposition"] = 'attachment; filename="donation_statement.pdf"'
+    return response
 
 
 # ------------------------------------------------------- admin reports section

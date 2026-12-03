@@ -31,8 +31,13 @@
   <p class="muted" style="margin-top:18px">This is a computer-generated receipt and does not need a signature.</p>
 
   <div class="no-print" style="margin-top:16px">
-    <button class="btn" onclick="window.print()">Print / Save as PDF</button>
-    <a class="btn btn-outline" href="{% url 'home' %}">Back to home</a>
+    <a class="btn" href="{% url 'receipt_download' d.public_id %}">&#128229; Download PDF</a>
+    <button class="btn btn-outline" onclick="window.print()">Print</button>
+    {% if user.is_authenticated and not user.is_staff %}
+      <a class="btn btn-outline" href="{% url 'my_donations' %}">My dashboard</a>
+    {% else %}
+      <a class="btn btn-outline" href="{% url 'home' %}">Back to home</a>
+    {% endif %}
   </div>
 </div>
 {% endblock %}
