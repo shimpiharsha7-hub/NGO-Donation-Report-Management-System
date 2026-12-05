@@ -52,6 +52,21 @@ class DonationForm(forms.ModelForm):
             raise forms.ValidationError("Maximum donation online is Rs. 5,00,000.")
         return amount
 
+    def clean(self):
+        """A donation can't be more than what the chosen campaign still needs."""
+        cleaned = super().clean()
+        campaign = cleaned.get("campaign")
+        amount = cleaned.get("amount")
+        if campaign and amount and campaign.goal_amount:
+            remaining = campaign.remaining_amount
+            if amount > remaining:
+                self.add_error(
+                    "amount",
+                    f"This campaign needs only Rs. {remaining:,.0f} more to reach its goal. "
+                    f"Please enter Rs. {remaining:,.0f} or less, or give the extra to the General fund.",
+                )
+        return cleaned
+
     def clean_phone(self):
         phone = self.cleaned_data["phone"].strip().replace(" ", "")
         digits = phone[-10:]

@@ -150,6 +150,15 @@ class AboutContactAndDownloadTests(TestCase):
         self.assertEqual(Donation.objects.count(), 1)
         self.assertContains(self.client.get(reverse("home")), "Goal reached")
 
+    def test_donation_cannot_exceed_remaining_amount(self):
+        self._paid(400)  # goal 500 -> only 100 still needed
+        response = self.client.post(reverse("donate"), {
+            "campaign": self.campaign.pk, "donor_name": "Ravi", "email": "ravi@example.com",
+            "phone": "9876543210", "amount": "300", "message": "",
+        })
+        self.assertContains(response, "needs only Rs. 100 more")
+        self.assertEqual(Donation.objects.count(), 1)  # nothing new was saved
+
     def test_receipt_and_statement_downloads(self):
         d = self._paid(250, user=self.user)
         response = self.client.get(reverse("receipt_download", args=[d.public_id]))
